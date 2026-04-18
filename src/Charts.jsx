@@ -5,20 +5,25 @@ import {
   LineChart, Line, Legend, LabelList
 } from 'recharts';
 
-export const ChartsRow = () => {
-  const pieData = [
-    { name: 'Ăn uống', value: 40, color: '#f43f5e' }, // Đỏ/Hồng
-    { name: 'Học tập', value: 25, color: '#3b82f6' }, // Xanh dương
-    { name: 'Mua sắm', value: 20, color: '#10b981' }, // Xanh lục
-    { name: 'Học liệu HUST', value: 10, color: '#f59e0b' }, // Vàng cam
-    { name: 'Giải trí', value: 5, color: '#8b5cf6' }   // Tím
-  ];
+export const ChartsRow = ({ categoryData, weeklyData }) => {
+  // Tính tổng để lấy phần trăm
+  const totalExpense = categoryData?.reduce((acc, curr) => acc + Number(curr.amount), 0) || 1;
 
-  const barData = [
-    { name: 'Tuần 1', value: 880, fill: '#f43f5e' },
-    { name: 'Tuần 2', value: 600, fill: '#3b82f6' },
-    { name: 'Tuần 3', value: 320, fill: '#10b981' },
-    { name: 'Tuần 4', value: 200, fill: '#8b5cf6' },
+  const isNoData = !categoryData || categoryData.length === 0;
+
+  const pieData = !isNoData 
+    ? categoryData.map(item => ({
+        name: item.name,
+        value: Math.round((Number(item.amount) / totalExpense) * 100),
+        color: item.color || '#3b82f6'
+      })) 
+    : [{ name: 'Chưa có chi tiêu trong tháng này', value: 100, color: '#e2e8f0' }];
+
+  const barData = weeklyData || [
+    { name: 'Tuần 1', value: 0, fill: '#f43f5e' },
+    { name: 'Tuần 2', value: 0, fill: '#3b82f6' },
+    { name: 'Tuần 3', value: 0, fill: '#10b981' },
+    { name: 'Tuần 4', value: 0, fill: '#8b5cf6' },
   ];
 
   const customTooltipStyle = {
@@ -32,6 +37,7 @@ export const ChartsRow = () => {
 
   const RADIAN = Math.PI / 180;
   const renderPieLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent, index }) => {
+    if (isNoData) return null;
     const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
     const x = cx + radius * Math.cos(-midAngle * RADIAN);
     const y = cy + radius * Math.sin(-midAngle * RADIAN);
@@ -47,35 +53,44 @@ export const ChartsRow = () => {
       <div className="glass-card chart-card">
         <div className="chart-title">Phân bổ Chi tiêu</div>
         <div className="chart-content" style={{ height: '260px', position: 'relative' }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
-              <Pie
-                data={pieData}
-                cx="42%"
-                cy="50%"
-                innerRadius={55}
-                outerRadius={85}
-                paddingAngle={4}
-                dataKey="value"
-                stroke="none"
-                cornerRadius={6}
-                labelLine={false}
-                label={renderPieLabel}
-              >
-                {pieData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
-              </Pie>
-              <Tooltip contentStyle={customTooltipStyle} itemStyle={{color: '#1e293b'}} formatter={(value) => `${value}%`} />
-              <Legend 
-                 layout="vertical" 
-                 verticalAlign="middle" 
-                 align="right" 
-                 iconType="circle"
-                 wrapperStyle={{ fontSize: '0.9rem', color: '#64748b', fontWeight: 500 }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
+          {isNoData ? (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: '12px' }}>
+              <svg width="120" height="120" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="45" fill="none" stroke="#e2e8f0" strokeWidth="20" opacity="0.6" />
+              </svg>
+              <span style={{ color: '#94a3b8', fontSize: '0.9rem', fontWeight: 500 }}>Chưa có chi tiêu trong tháng này</span>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
+                <Pie
+                  data={pieData}
+                  cx="40%"
+                  cy="50%"
+                  innerRadius={55}
+                  outerRadius={85}
+                  paddingAngle={4}
+                  dataKey="value"
+                  stroke="none"
+                  cornerRadius={6}
+                  labelLine={false}
+                  label={renderPieLabel}
+                >
+                  {pieData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip contentStyle={customTooltipStyle} itemStyle={{color: '#1e293b'}} formatter={(value) => `${value}%`} />
+                <Legend 
+                   layout="vertical" 
+                   verticalAlign="middle" 
+                   align="right" 
+                   iconType="circle"
+                   wrapperStyle={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 500, lineHeight: '2' }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          )}
         </div>
       </div>
 
@@ -85,14 +100,14 @@ export const ChartsRow = () => {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={barData}
-              margin={{ top: 20, right: 20, left: -20, bottom: 0 }}
+              margin={{ top: 20, right: 20, left: 10, bottom: 0 }}
             >
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
               <XAxis dataKey="name" tick={{fontSize: '0.85rem', fill: '#64748b'}} axisLine={false} tickLine={false} dy={10} />
-              <YAxis tick={{fontSize: '0.85rem', fill: '#64748b'}} axisLine={false} tickLine={false} />
-              <Tooltip cursor={{fill: 'rgba(226, 232, 240, 0.4)'}} contentStyle={customTooltipStyle} formatter={(value) => `${value}k VNĐ`} />
+              <YAxis tick={{fontSize: '0.85rem', fill: '#64748b'}} width={80} axisLine={false} tickLine={false} tickFormatter={(tick) => tick.toLocaleString('vi-VN')} />
+              <Tooltip cursor={{fill: 'rgba(226, 232, 240, 0.4)'}} contentStyle={customTooltipStyle} formatter={(value) => new Intl.NumberFormat('vi-VN').format(value) + ' VNĐ'} />
               <Bar dataKey="value" radius={6} barSize={40}>
-                <LabelList dataKey="value" position="top" fill="#64748b" fontSize={11} fontWeight={600} formatter={(v) => `${v}k`} />
+                <LabelList dataKey="value" position="top" fill="#64748b" fontSize={11} fontWeight={600} formatter={(v) => { if(v>=1000000) return (v/1000000).toFixed(1)+'M'; if(v>=1000) return Math.round(v/1000)+'k'; return v; }} />
                 {barData.map((entry, index) => (
                    <Cell key={`cell-${index}`} fill={entry.fill} />
                 ))}

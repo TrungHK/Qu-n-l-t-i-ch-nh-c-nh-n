@@ -336,3 +336,17 @@
 .chat-toggle-btn:hover {
   transform: scale(1.1) translateY(-4px);
 }
+
+/* Custom cho Transactions */
+.table-row-hover:hover {
+  background: rgba(0, 0, 0, 0.02) !important;
+}
+
+.btn-hover-bg:hover {
+  background: rgba(239, 68, 68, 0.1) !important;
+}
+
+@keyframes scaleUp {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}

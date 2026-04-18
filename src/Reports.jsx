@@ -1,0 +1,125 @@
+import React, { useState, useEffect } from 'react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, LineChart, Line, Cell } from 'recharts';
+import { AlertCircle, TrendingDown, TrendingUp } from 'lucide-react';
+
+const Reports = () => {
+  const [reportData, setReportData] = useState({ trendData: [], allTimeData: [], topSpends: [] });
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchReports = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('http://localhost:5000/api/reports/trends', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setReportData(data);
+        }
+      } catch (error) {
+        console.error('Lỗi tải báo cáo:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchReports();
+  }, []);
+
+  const customTooltipStyle = {
+    background: 'rgba(255, 255, 255, 0.95)',
+    border: 'none',
+    borderRadius: '12px',
+    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)',
+    fontWeight: '500',
+    padding: '8px 12px'
+  };
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('vi-VN').format(amount || 0) + ' VNĐ';
+  };
+
+  // Tính số dư luỹ kế cho LineChart từ toàn bộ dữ liệu allTimeData
+  let cumulativeBalance = 0;
+  const lineData = (reportData.allTimeData || reportData.trendData).map(item => {
+    cumulativeBalance += (item.Thu - item.Chi);
+    return {
+      name: item.name,
+      Số_Dư: cumulativeBalance
+    };
+  });
+
+  if (isLoading) {
+    return <div style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>Đang tải báo cáo...</div>;
+  }
+
+  return (
+    <div className="reports-container animate-fade-in-up" style={{ padding: '0 40px', paddingBottom: '40px', maxWidth: '1600px', margin: '0 auto' }}>
+      <h2 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '24px', color: 'var(--text-dark)' }}>Phân tích Tài chính Chuyên sâu</h2>
+      
+      {/* HÀNG 1: Cảnh báo Top Spends */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '24px', marginBottom: '32px' }}>
+        {reportData.topSpends.map((spend, index) => (
+          <div key={index} className="glass-card stat-card" style={{ padding: '20px', borderLeft: `4px solid ${spend.color}` }}>
+            <div className="stat-icon-wrapper" style={{ background: `${spend.color}15`, color: spend.color, width: '48px', height: '48px' }}>
+              <AlertCircle size={24} />
+            </div>
+            <div className="stat-info">
+              <div className="stat-title">Top {index + 1} Tốn kém (Tháng này)</div>
+              <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-dark)' }}>{spend.name}</div>
+              <div style={{ fontSize: '1.1rem', color: '#f43f5e', fontWeight: 600 }}>-{formatCurrency(spend.total)}</div>
+            </div>
+          </div>
+        ))}
+        {reportData.topSpends.length === 0 && (
+           <div className="glass-card" style={{ gridColumn: 'span 3', padding: '20px', textAlign: 'center', color: '#64748b' }}>
+              Tuyệt vời, bạn chưa có dữ liệu tiêu xài nào gây tốn kém!
+           </div>
+        )}
+      </div>
+
+      {/* HÀNG 2: Biểu đồ cột kép Thu Chi 6 tháng */}
+      <div className="glass-card" style={{ marginBottom: '32px' }}>
+        <div className="chart-title">Báo cáo Dòng tiền (6 tháng gần nhất)</div>
+        <div style={{ height: '350px' }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={reportData.trendData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+              <XAxis dataKey="name" tick={{fontSize: '0.85rem', fill: '#64748b'}} axisLine={false} tickLine={false} dy={10} />
+              <YAxis tick={{fontSize: '0.85rem', fill: '#64748b'}} width={85} axisLine={false} tickLine={false} tickFormatter={(tick) => tick.toLocaleString('vi-VN')} />
+              <Tooltip cursor={{fill: 'rgba(226, 232, 240, 0.4)'}} contentStyle={customTooltipStyle} formatter={(value) => formatCurrency(value)} />
+              <Legend iconType="circle" wrapperStyle={{ paddingTop: '20px' }} />
+              <Bar dataKey="Thu" fill="#10b981" radius={[4, 4, 0, 0]} maxBarSize={50} />
+              <Bar dataKey="Chi" fill="#f43f5e" radius={[4, 4, 0, 0]} maxBarSize={50} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* HÀNG 3: Biểu đồ đường Tích luỹ tài sản */}
+      <div className="glass-card">
+        <div className="chart-title">Xu hướng Tài sản ròng (Net Worth)</div>
+        <div style={{ height: '350px' }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={lineData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+              <defs>
+                <filter id="shadowBalance" height="200%">
+                  <feDropShadow dx="0" dy="8" stdDeviation="5" floodColor="#3b82f6" floodOpacity="0.3"/>
+                </filter>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+              <XAxis dataKey="name" tick={{fontSize: '0.85rem', fill: '#64748b'}} axisLine={false} tickLine={false} dy={10} />
+              <YAxis tick={{fontSize: '0.85rem', fill: '#64748b'}} width={85} axisLine={false} tickLine={false} tickFormatter={(tick) => tick.toLocaleString('vi-VN')} />
+              <Tooltip contentStyle={customTooltipStyle} formatter={(value) => formatCurrency(value)} />
+              <Legend iconType="circle" wrapperStyle={{ paddingTop: '20px' }} />
+              <Line type="smooth" dataKey="Số_Dư" name="Tích lũy ròng" stroke="#3b82f6" strokeWidth={4} activeDot={{ r: 8, strokeWidth: 0, fill: '#3b82f6' }} filter="url(#shadowBalance)" />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+    </div>
+  );
+};
+
+export default Reports;

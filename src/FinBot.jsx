@@ -2,10 +2,10 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Bot, Send, X, MessageSquareText } from 'lucide-react';
 import { GoogleGenAI } from '@google/genai';
 
-const FinBot = () => {
+const FinBot = ({ dashboardData }) => {
   const [isOpen, setIsOpen] = useState(true);
   const [messages, setMessages] = useState([
-    { role: 'model', text: 'Chào bạn, mình là FinBot! Dữ liệu tháng 3 của bạn cho thấy bạn đã tiết kiệm được 8.5 triệu VNĐ (81% thu nhập). Mình có thể giúp gì cho bạn hôm nay?' },
+    { role: 'model', text: 'Chào bạn, mình là FinBot! Mình đã đọc các số liệu mới nhất của bạn trong tháng này. Mình có thể giúp gì cho bạn hôm nay?' },
   ]);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -33,14 +33,23 @@ const FinBot = () => {
 
       const ai = new GoogleGenAI({ apiKey: apiKey });
       
+      const formatCurrency = (amount) => new Intl.NumberFormat('vi-VN').format(amount || 0) + ' VNĐ';
+      const savingsRate = dashboardData?.totalIncome > 0 ? Math.round(((dashboardData.totalIncome - dashboardData.totalExpense) / dashboardData.totalIncome) * 100) : 0;
+      
+      const expenseBreakdown = dashboardData?.expenseByCat 
+        ? dashboardData.expenseByCat.map(cat => `- ${cat.name}: ${formatCurrency(cat.amount)}`).join('\n') 
+        : 'Chưa có phân bổ chi tiêu.';
+
       const systemInstruction = `Bạn là FinBot, một trợ lý tài chính cá nhân thân thiện và chuyên nghiệp trên ứng dụng FinApp.
-Dữ liệu sinh hoạt của người dùng trong tháng này:
-- Tổng Thu: 10.5M VNĐ
-- Tổng Chi: 2.0M VNĐ
-- Tiết Kiệm: 8.5M VNĐ (Tỷ lệ 81%)
-- Các danh mục chi: Ăn uống (800k), Di chuyển (300k), Khác (900k).
-Nhiệm vụ của bạn là đưa ra những lời khuyên ngắn gọn, thân thiện, và dễ hiểu về tài chính dựa trên dữ liệu trên. Tính toán nhanh chóng nếu người dùng hỏi về các kế hoạch tương lai (ví dụ: mất bao lâu để mua nhà/xe).
-Kết thúc câu bằng một lời động viên vui vẻ. Chú ý sử dụng markdown để in đậm (**) các con số nếu cần.`;
+Dữ liệu sinh hoạt của người dùng trong tháng này (Lấy từ Database thật):
+- Tổng Thu: ${formatCurrency(dashboardData?.totalIncome)}
+- Tổng Chi: ${formatCurrency(dashboardData?.totalExpense)}
+- Số dư hiện tại: ${formatCurrency(dashboardData?.currentBalance)}
+- Tỷ lệ tiết kiệm: ${savingsRate}%
+- Phân bổ chi phí:
+${expenseBreakdown}
+
+Nhiệm vụ của bạn là đưa ra những lời khuyên ngắn gọn, thân thiện, và dễ hiểu về tài chính dựa trên dữ liệu trên. Kết thúc câu bằng một lời động viên vui vẻ. Sử dụng markdown để in đậm (**) các con số nếu cần.`;
 
       const formattedHistory = messages.map(msg => ({
         role: msg.role === 'model' ? 'model' : 'user',
